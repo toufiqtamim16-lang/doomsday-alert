@@ -1,0 +1,39 @@
+name: Doomsday ticket alert
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Telegram e test message pathabo?"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: doomsday-alert
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Star Cineplex
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_IDS: ${{ secrets.CHAT_IDS }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test && '1' || '0' }}
+        run: python3 check.py
+      - name: Save alert count
+        run: |
+          if [ -n "$(git status --porcelain alert_count.txt)" ]; then
+            git config user.name "alert-bot"
+            git config user.email "alert-bot@users.noreply.github.com"
+            git add alert_count.txt
+            git commit -m "alert sent"
+            git push
+          fi
